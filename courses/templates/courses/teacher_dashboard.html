@@ -1,0 +1,144 @@
+{% extends 'base.html' %}
+{% block title %}Панель преподавателя{% endblock %}
+{% block content %}
+<div class="container py-5">
+
+  <!-- Header -->
+  <div class="d-flex justify-content-between align-items-start mb-4 flex-wrap gap-3">
+    <div>
+      <h2 class="fw-bold mb-1">Панель преподавателя</h2>
+      <p class="text-muted mb-0">Управляйте курсами и отслеживайте успехи студентов</p>
+    </div>
+    <a href="{% url 'courses:create' %}" class="btn btn-accent px-4">
+      <i class="bi bi-plus-lg me-1"></i>Создать курс
+    </a>
+  </div>
+
+  <!-- Stats row -->
+  <div class="row g-3 mb-5">
+    <div class="col-6 col-lg-3">
+      <div class="card p-4 h-100">
+        <div class="d-flex align-items-start justify-content-between mb-2">
+          <div class="rounded-2 d-flex align-items-center justify-content-center"
+               style="width:40px;height:40px;background:rgba(99,102,241,.1)">
+            <i class="bi bi-mortarboard" style="color:var(--ef-accent)"></i>
+          </div>
+          <span class="badge rounded-pill" style="background:#EDE9FE;color:#5B21B6;font-size:.7rem">Всего</span>
+        </div>
+        <div class="fw-bold" style="font-size:1.8rem;color:var(--ef-primary)">{{ courses.count }}</div>
+        <div class="text-muted small">Курсов создано</div>
+      </div>
+    </div>
+    <div class="col-6 col-lg-3">
+      <div class="card p-4 h-100">
+        <div class="d-flex align-items-start justify-content-between mb-2">
+          <div class="rounded-2 d-flex align-items-center justify-content-center"
+               style="width:40px;height:40px;background:rgba(16,185,129,.1)">
+            <i class="bi bi-people" style="color:var(--ef-success)"></i>
+          </div>
+          <span class="badge rounded-pill" style="background:#D1FAE5;color:#065F46;font-size:.7rem">Студенты</span>
+        </div>
+        <div class="fw-bold" style="font-size:1.8rem;color:var(--ef-primary)">{{ total_students }}</div>
+        <div class="text-muted small">Всего студентов</div>
+      </div>
+    </div>
+    <div class="col-6 col-lg-3">
+      <div class="card p-4 h-100">
+        <div class="d-flex align-items-start justify-content-between mb-2">
+          <div class="rounded-2 d-flex align-items-center justify-content-center"
+               style="width:40px;height:40px;background:rgba(245,158,11,.1)">
+            <i class="bi bi-award" style="color:#F59E0B"></i>
+          </div>
+          <span class="badge rounded-pill" style="background:#FEF3C7;color:#92400E;font-size:.7rem">Завершения</span>
+        </div>
+        <div class="fw-bold" style="font-size:1.8rem;color:var(--ef-primary)">{{ total_completed }}</div>
+        <div class="text-muted small">Курсов завершено</div>
+      </div>
+    </div>
+    <div class="col-6 col-lg-3">
+      <div class="card p-4 h-100">
+        <div class="d-flex align-items-start justify-content-between mb-2">
+          <div class="rounded-2 d-flex align-items-center justify-content-center"
+               style="width:40px;height:40px;background:rgba(236,72,153,.1)">
+            <i class="bi bi-star" style="color:#EC4899"></i>
+          </div>
+          <span class="badge rounded-pill" style="background:#FCE7F3;color:#9D174D;font-size:.7rem">Рейтинг</span>
+        </div>
+        <div class="fw-bold" style="font-size:1.8rem;color:var(--ef-primary)">
+          {% for c in courses %}{% if c.avg_rating > 0 %}{{ c.avg_rating }}{% endif %}{% endfor %}
+        </div>
+        <div class="text-muted small">Средний рейтинг</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Courses list -->
+  {% if courses %}
+  <div class="row g-4">
+    {% for course in courses %}
+    <div class="col-md-6 col-xl-4">
+      <div class="card h-100">
+        {% if course.thumbnail %}
+          <img src="{{ course.thumbnail.url }}" class="course-thumb" alt="">
+        {% else %}
+          <div class="course-thumb-placeholder">
+            <i class="bi bi-mortarboard text-white" style="font-size:2.5rem;opacity:.6"></i>
+          </div>
+        {% endif %}
+        <div class="card-body p-4 d-flex flex-column">
+          <div class="d-flex justify-content-between mb-2">
+            <span class="badge badge-{{ course.level }} rounded-pill" style="font-size:.7rem">{{ course.get_level_display }}</span>
+            {% if course.is_published %}
+              <span class="badge rounded-pill" style="background:#D1FAE5;color:#065F46;font-size:.7rem">● Опубликован</span>
+            {% else %}
+              <span class="badge rounded-pill" style="background:#F1F5F9;color:#64748B;font-size:.7rem">○ Черновик</span>
+            {% endif %}
+          </div>
+          <h6 class="fw-bold mb-2">{{ course.title }}</h6>
+
+          <div class="row text-center border-top border-bottom py-2 my-2 g-0">
+            <div class="col">
+              <div class="fw-bold" style="color:var(--ef-accent)">{{ course.student_count }}</div>
+              <div class="text-muted" style="font-size:.7rem">студентов</div>
+            </div>
+            <div class="col" style="border-left:1px solid var(--ef-border)">
+              <div class="fw-bold" style="color:var(--ef-accent)">{{ course.lessons_count }}</div>
+              <div class="text-muted" style="font-size:.7rem">уроков</div>
+            </div>
+            <div class="col" style="border-left:1px solid var(--ef-border)">
+              <div class="fw-bold" style="color:var(--ef-accent)">{{ course.review_count }}</div>
+              <div class="text-muted" style="font-size:.7rem">отзывов</div>
+            </div>
+          </div>
+
+          <div class="d-flex gap-2 mt-auto">
+            <a href="{% url 'courses:manage' slug=course.slug %}" class="btn btn-sm flex-grow-1"
+               style="background:#F1F5F9;color:var(--ef-primary);font-weight:600;border-radius:8px">
+              <i class="bi bi-pencil me-1"></i>Управлять
+            </a>
+            <a href="{% url 'courses:analytics' slug=course.slug %}" class="btn btn-sm px-2"
+               style="background:#EDE9FE;color:#5B21B6;border-radius:8px" title="Аналитика">
+              <i class="bi bi-bar-chart"></i>
+            </a>
+            <a href="{% url 'courses:detail' slug=course.slug %}" class="btn btn-sm px-2"
+               style="background:#F1F5F9;color:var(--ef-primary);border-radius:8px" title="Просмотр">
+              <i class="bi bi-eye"></i>
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="text-center py-5">
+    <div class="mb-4" style="font-size:4rem">🎓</div>
+    <h4 class="fw-bold">У вас пока нет курсов</h4>
+    <p class="text-muted">Создайте первый курс и начните обучать студентов</p>
+    <a href="{% url 'courses:create' %}" class="btn btn-accent px-4">
+      <i class="bi bi-plus-lg me-1"></i>Создать первый курс
+    </a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

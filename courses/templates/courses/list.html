@@ -1,0 +1,170 @@
+{% extends 'base.html' %}
+{% block title %}Каталог курсов{% endblock %}
+{% block content %}
+
+<div style="background:var(--ef-primary);padding:40px 0 32px">
+  <div class="container">
+    <h1 class="fw-bold text-white mb-2">Каталог курсов</h1>
+    <p style="color:rgba(255,255,255,.6)" class="mb-4">Выберите курс и начните обучение прямо сейчас</p>
+    <!-- Search bar -->
+    <form method="get" class="d-flex gap-2" style="max-width:520px">
+      <input type="hidden" name="category" value="{{ selected_category }}">
+      <input type="hidden" name="level" value="{{ selected_level }}">
+      <input type="hidden" name="sort" value="{{ selected_sort }}">
+      <div class="input-group">
+        <span class="input-group-text bg-white border-0"><i class="bi bi-search text-muted"></i></span>
+        <input type="text" name="q" class="form-control border-0 shadow-none" placeholder="Найти курс..." value="{{ query }}">
+        <button class="btn btn-accent px-3" type="submit">Найти</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="container py-4">
+  <div class="row g-4">
+
+    <!-- Sidebar -->
+    <div class="col-lg-3">
+      <div class="card p-3 sticky-top" style="top:76px">
+        <form method="get" id="filter-form">
+          {% if query %}<input type="hidden" name="q" value="{{ query }}">{% endif %}
+
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <span class="fw-bold">Фильтры</span>
+            <a href="{% url 'courses:list' %}" class="text-muted small text-decoration-none">Сбросить</a>
+          </div>
+
+          <!-- Categories -->
+          <p class="text-muted fw-semibold mb-2" style="font-size:.7rem;text-transform:uppercase;letter-spacing:.05em">Категория</p>
+          <div class="d-flex flex-column gap-1 mb-3">
+            <label class="d-flex align-items-center gap-2 p-2 rounded cursor-pointer {% if not selected_category %}fw-semibold{% endif %}"
+                   style="font-size:.875rem;cursor:pointer;{% if not selected_category %}background:#F1F5F9{% endif %}">
+              <input type="radio" name="category" value="" {% if not selected_category %}checked{% endif %}
+                     class="d-none" onchange="document.getElementById('filter-form').submit()">
+              <i class="bi bi-grid" style="color:var(--ef-accent)"></i> Все категории
+            </label>
+            {% for cat in categories %}
+            <label class="d-flex align-items-center gap-2 p-2 rounded"
+                   style="font-size:.875rem;cursor:pointer;{% if selected_category == cat.slug %}background:#F1F5F9;font-weight:600{% endif %}">
+              <input type="radio" name="category" value="{{ cat.slug }}" {% if selected_category == cat.slug %}checked{% endif %}
+                     class="d-none" onchange="document.getElementById('filter-form').submit()">
+              <i class="bi {{ cat.icon }}" style="color:var(--ef-accent)"></i> {{ cat.name }}
+              <span class="ms-auto text-muted" style="font-size:.75rem">{{ cat.courses.count }}</span>
+            </label>
+            {% endfor %}
+          </div>
+
+          <!-- Level -->
+          <p class="text-muted fw-semibold mb-2" style="font-size:.7rem;text-transform:uppercase;letter-spacing:.05em">Уровень</p>
+          <div class="d-flex flex-column gap-1 mb-3">
+            <label class="d-flex align-items-center gap-2 p-2 rounded" style="font-size:.875rem;cursor:pointer;{% if not selected_level %}background:#F1F5F9;font-weight:600{% endif %}">
+              <input type="radio" name="level" value="" {% if not selected_level %}checked{% endif %} class="d-none" onchange="document.getElementById('filter-form').submit()">
+              Все уровни
+            </label>
+            {% for val, label in level_choices %}
+            <label class="d-flex align-items-center gap-2 p-2 rounded" style="font-size:.875rem;cursor:pointer;{% if selected_level == val %}background:#F1F5F9;font-weight:600{% endif %}">
+              <input type="radio" name="level" value="{{ val }}" {% if selected_level == val %}checked{% endif %} class="d-none" onchange="document.getElementById('filter-form').submit()">
+              <span class="badge badge-{{ val }} rounded-pill px-2" style="font-size:.7rem">{{ label }}</span>
+            </label>
+            {% endfor %}
+          </div>
+
+          <!-- Sort -->
+          <p class="text-muted fw-semibold mb-2" style="font-size:.7rem;text-transform:uppercase;letter-spacing:.05em">Сортировка</p>
+          <select name="sort" class="form-select form-select-sm" onchange="document.getElementById('filter-form').submit()">
+            <option value="new" {% if selected_sort == 'new' %}selected{% endif %}>Новые</option>
+            <option value="popular" {% if selected_sort == 'popular' %}selected{% endif %}>Популярные</option>
+            <option value="rated" {% if selected_sort == 'rated' %}selected{% endif %}>По рейтингу</option>
+          </select>
+        </form>
+      </div>
+    </div>
+
+    <!-- Courses grid -->
+    <div class="col-lg-9">
+      <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+        <div class="text-muted small">
+          Найдено <strong class="text-dark">{{ total }}</strong> курсов
+          {% if query %} по запросу <strong>«{{ query }}»</strong>{% endif %}
+        </div>
+        <!-- Active filters -->
+        <div class="d-flex gap-2 flex-wrap">
+          {% if selected_category %}
+          <a href="?{% if query %}q={{ query }}&{% endif %}{% if selected_level %}level={{ selected_level }}{% endif %}"
+             class="badge rounded-pill text-decoration-none d-flex align-items-center gap-1"
+             style="background:#EDE9FE;color:#5B21B6;font-size:.75rem">
+            {{ selected_category }} <i class="bi bi-x"></i>
+          </a>
+          {% endif %}
+          {% if selected_level %}
+          <a href="?{% if query %}q={{ query }}&{% endif %}{% if selected_category %}category={{ selected_category }}{% endif %}"
+             class="badge rounded-pill text-decoration-none d-flex align-items-center gap-1"
+             style="background:#EDE9FE;color:#5B21B6;font-size:.75rem">
+            {{ selected_level }} <i class="bi bi-x"></i>
+          </a>
+          {% endif %}
+        </div>
+      </div>
+
+      {% if courses %}
+      <div class="row g-4">
+        {% for course in courses %}
+        <div class="col-md-6 col-xl-4">
+          <div class="card h-100">
+            {% if course.thumbnail %}
+              <img src="{{ course.thumbnail.url }}" class="course-thumb" alt="{{ course.title }}">
+            {% else %}
+              <div class="course-thumb-placeholder">
+                <i class="bi bi-mortarboard text-white" style="font-size:2.5rem;opacity:.6"></i>
+              </div>
+            {% endif %}
+            <div class="card-body d-flex flex-column p-3">
+              <div class="d-flex gap-2 mb-2 flex-wrap">
+                <span class="badge badge-{{ course.level }} rounded-pill" style="font-size:.7rem">{{ course.get_level_display }}</span>
+                {% if course.category %}<span class="badge rounded-pill" style="background:#F1F5F9;color:#475569;font-size:.7rem">{{ course.category.name }}</span>{% endif %}
+              </div>
+              <h6 class="fw-bold mb-1" style="font-size:.9rem;line-height:1.4">{{ course.title }}</h6>
+              <p class="text-muted flex-grow-1 mb-2" style="font-size:.8rem">{{ course.description|truncatewords:12 }}</p>
+
+              {% if course.avg_rating > 0 %}
+              <div class="d-flex align-items-center gap-1 mb-2">
+                <span class="fw-bold" style="font-size:.8rem;color:#F59E0B">{{ course.avg_rating }}</span>
+                <span class="stars" style="font-size:.7rem">{% for i in "12345" %}{% if forloop.counter <= course.avg_rating %}★{% else %}<span class="stars-empty">★</span>{% endif %}{% endfor %}</span>
+                <span class="text-muted" style="font-size:.7rem">({{ course.reviews.count }})</span>
+              </div>
+              {% endif %}
+
+              <div class="d-flex justify-content-between text-muted border-top pt-2 mt-1" style="font-size:.75rem">
+                <span><i class="bi bi-person me-1"></i>{{ course.teacher.get_full_name|default:course.teacher.username }}</span>
+                <span><i class="bi bi-people me-1"></i>{{ course.enrolled_count }} студ.</span>
+                <span><i class="bi bi-book me-1"></i>{{ course.lessons_count }} ур.</span>
+              </div>
+            </div>
+            <div class="card-footer bg-white border-0 px-3 pb-3 pt-0">
+              {% if user.is_authenticated and user.is_student and course.id in enrolled_ids %}
+                <a href="{% url 'courses:learn' slug=course.slug %}" class="btn btn-sm w-100"
+                   style="background:#D1FAE5;color:#065F46;font-weight:600;border-radius:8px">
+                  <i class="bi bi-play-circle me-1"></i>Продолжить
+                </a>
+              {% else %}
+                <a href="{% url 'courses:detail' slug=course.slug %}" class="btn btn-accent btn-sm w-100">
+                  Подробнее <i class="bi bi-arrow-right ms-1"></i>
+                </a>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="text-center py-5">
+        <i class="bi bi-search fs-1 text-muted mb-3 d-block"></i>
+        <h5 class="fw-bold">Ничего не найдено</h5>
+        <p class="text-muted">Попробуйте изменить фильтры или поисковый запрос</p>
+        <a href="{% url 'courses:list' %}" class="btn btn-accent btn-sm px-4">Сбросить фильтры</a>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

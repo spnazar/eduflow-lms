@@ -1,0 +1,50 @@
+{% extends 'base.html' %}
+{% block title %}Мои сертификаты{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <h2 class="fw-bold mb-4"><i class="bi bi-award me-2" style="color:var(--ef-accent)"></i>Мои сертификаты</h2>
+  {% if certificates %}
+  <div class="row g-4">
+    {% for cert in certificates %}
+    <div class="col-md-6 col-lg-4">
+      <div class="card h-100">
+        <div class="card-body p-4" style="background:linear-gradient(135deg,#FAFAF8,#F5F0E8);border-radius:12px">
+          <div class="text-center mb-3">
+            <i class="bi bi-award-fill fs-1" style="color:var(--ef-accent)"></i>
+          </div>
+          <h5 class="fw-bold text-center mb-1">{{ cert.course.title }}</h5>
+          <p class="text-center text-muted small mb-3">
+            Преподаватель: {{ cert.course.teacher.get_full_name|default:cert.course.teacher.username }}
+          </p>
+          <div class="border-top pt-3">
+            <div class="d-flex justify-content-between text-muted small mb-3">
+              <span><i class="bi bi-calendar3 me-1"></i>{{ cert.issued_at|date:"d.m.Y" }}</span>
+              <span class="text-truncate ms-2" style="max-width:140px;font-family:monospace;font-size:10px">
+                {{ cert.uid }}
+              </span>
+            </div>
+            <div class="d-flex gap-2">
+              <a href="{% url 'certificates:download' uid=cert.uid %}" class="btn btn-accent btn-sm flex-grow-1">
+                <i class="bi bi-download me-1"></i>Скачать PDF
+              </a>
+              <a href="{% url 'certificates:verify' uid=cert.uid %}" class="btn btn-outline-secondary btn-sm" target="_blank">
+                <i class="bi bi-shield-check"></i>
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="text-center py-5">
+    <i class="bi bi-award fs-1 text-muted mb-3 d-block"></i>
+    <h5>Сертификатов пока нет</h5>
+    <p class="text-muted">Завершите курс, чтобы получить сертификат.</p>
+    <a href="{% url 'courses:list' %}" class="btn btn-accent">Смотреть курсы</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

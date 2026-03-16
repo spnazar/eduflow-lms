@@ -1,0 +1,17 @@
+Django==4.2.16
+djangorestframework==3.15.2
+django-cors-headers==4.4.0
+Pillow>=10.0.0
+reportlab==4.2.5
+python-decouple==3.8
+django-crispy-forms==2.3
+crispy-bootstrap5==2024.2
+whitenoise==6.7.0
+
+# PostgreSQL driver — only needed in production (Docker/server)
+# Uncomment when deploying to Linux/server:
+# psycopg2-binary==2.9.9
+
+# gunicorn is Linux-only (production server)
+# Uncomment when deploying:
+# gunicorn==22.0.0

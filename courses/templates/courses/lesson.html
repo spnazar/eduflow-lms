@@ -1,0 +1,208 @@
+{% extends 'base.html' %}
+{% block title %}{{ lesson.title }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+  <div class="row g-0">
+
+    <!-- Sidebar -->
+    <div class="col-lg-3 col-xl-2">
+      <div class="card border-0 rounded-0 shadow-sm" style="min-height:calc(100vh - 80px)">
+        <div class="p-3 border-bottom" style="background:var(--ef-primary)">
+          <h6 class="text-white fw-bold mb-1 small">{{ course.title }}</h6>
+          <div class="d-flex align-items-center gap-2">
+            <div class="progress flex-grow-1" style="height:6px">
+              <div class="progress-bar" id="sidebar-progress" style="width:{{ enrollment.progress_percent }}%"></div>
+            </div>
+            <small class="text-white" id="sidebar-pct">{{ enrollment.progress_percent }}%</small>
+          </div>
+        </div>
+        <div class="overflow-auto p-2">
+          {% for module in course.modules.all %}
+          <p class="text-muted small fw-bold px-2 mb-1 mt-2 text-uppercase" style="font-size:10px">{{ module.title }}</p>
+          {% for l in module.lessons.all %}
+          <a href="{% url 'courses:lesson' course_slug=course.slug lesson_pk=l.pk %}"
+             class="d-flex align-items-center gap-2 p-2 rounded text-decoration-none mb-1
+                    {% if l.pk == lesson.pk %}fw-bold{% endif %}
+                    {% if l.pk in completed_lesson_ids %}text-success{% else %}text-dark{% endif %}"
+             style="font-size:13px;
+                    {% if l.pk == lesson.pk %}background:#EFF6FF;{% elif l.pk in completed_lesson_ids %}background:#f0fdf4{% endif %}">
+            {% if l.pk in completed_lesson_ids %}
+              <i class="bi bi-check-circle-fill text-success flex-shrink-0"></i>
+            {% elif l.pk == lesson.pk %}
+              <i class="bi bi-caret-right-fill text-primary flex-shrink-0"></i>
+            {% elif l.content_type == 'video' %}
+              <i class="bi bi-play-circle text-secondary flex-shrink-0"></i>
+            {% else %}
+              <i class="bi bi-file-text text-secondary flex-shrink-0"></i>
+            {% endif %}
+            <span>{{ l.title }}</span>
+          </a>
+          {% endfor %}
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Main lesson content -->
+    <div class="col-lg-9 col-xl-10 p-4">
+      <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+          <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-1 small">
+              <li class="breadcrumb-item"><a href="{% url 'courses:learn' slug=course.slug %}">{{ course.title }}</a></li>
+              <li class="breadcrumb-item active">{{ lesson.module.title }}</li>
+            </ol>
+          </nav>
+          <h2 class="fw-bold mb-0">{{ lesson.title }}</h2>
+        </div>
+        {% if not progress.completed %}
+        <button id="complete-btn" class="btn btn-outline-success">
+          <i class="bi bi-check2 me-1"></i>Отметить как пройденный
+        </button>
+        {% else %}
+        <span class="badge bg-success py-2 px-3"><i class="bi bi-check-circle me-1"></i>Пройден</span>
+        {% endif %}
+      </div>
+
+      <!-- Content card -->
+      <div class="card mb-4">
+        <div class="card-body p-4">
+          {% if lesson.content_type == 'video' and lesson.video_url %}
+            <div class="ratio ratio-16x9 mb-4">
+              <iframe src="{{ lesson.video_url }}" allowfullscreen class="rounded"></iframe>
+            </div>
+          {% endif %}
+          {% if lesson.text_content %}
+            <div class="lesson-content" style="line-height:1.8">
+              {{ lesson.text_content|linebreaks }}
+            </div>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Quiz section -->
+      {% if quiz %}
+      <div class="card border-warning mb-4" id="quiz-section">
+        <div class="card-header bg-warning bg-opacity-10 border-warning d-flex justify-content-between">
+          <span class="fw-bold"><i class="bi bi-patch-question me-2 text-warning"></i>{{ quiz.title }}</span>
+          <span class="text-muted small">Проходной балл: {{ quiz.passing_score }}%</span>
+        </div>
+        <div class="card-body p-4">
+          {% if quiz_attempt %}
+            <div class="alert {% if quiz_attempt.passed %}alert-success{% else %}alert-danger{% endif %}">
+              <strong>Результат: {{ quiz_attempt.score }}%</strong> —
+              {% if quiz_attempt.passed %}Тест сдан! ✓{% else %}Тест не сдан. Попробуйте ещё раз.{% endif %}
+            </div>
+            {% if not quiz_attempt.passed %}
+            <button class="btn btn-outline-warning btn-sm mb-3" onclick="document.getElementById('quiz-form').style.display='block';this.style.display='none'">
+              Попробовать снова
+            </button>
+            {% endif %}
+          {% endif %}
+
+          <form id="quiz-form" {% if quiz_attempt and quiz_attempt.passed %}style="display:none"{% endif %}>
+            {% csrf_token %}
+            {% for question in quiz.questions.all %}
+            <div class="mb-4">
+              <p class="fw-semibold mb-2">{{ forloop.counter }}. {{ question.text }}</p>
+              {% for answer in question.answers.all %}
+              <div class="form-check">
+                <input class="form-check-input" type="radio"
+                       name="question_{{ question.pk }}" id="ans_{{ answer.pk }}" value="{{ answer.pk }}">
+                <label class="form-check-label" for="ans_{{ answer.pk }}">{{ answer.text }}</label>
+              </div>
+              {% endfor %}
+            </div>
+            {% endfor %}
+            <div id="quiz-result" class="mb-3"></div>
+            <button type="button" id="quiz-submit" class="btn btn-warning fw-bold px-4">
+              <i class="bi bi-send me-1"></i>Отправить ответы
+            </button>
+          </form>
+        </div>
+      </div>
+      {% endif %}
+
+      <!-- Navigation between lessons -->
+      <div class="d-flex justify-content-between mt-4">
+        {% if prev_lesson %}
+        <a href="{{ prev_lesson.get_absolute_url }}" class="btn btn-outline-secondary">
+          <i class="bi bi-arrow-left me-1"></i>{{ prev_lesson.title|truncatewords:5 }}
+        </a>
+        {% else %}<div></div>{% endif %}
+
+        {% if next_lesson %}
+        <a href="{{ next_lesson.get_absolute_url }}" class="btn btn-accent">
+          {{ next_lesson.title|truncatewords:5 }}<i class="bi bi-arrow-right ms-1"></i>
+        </a>
+        {% endif %}
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const completedIds = new Set([{% for id in completed_lesson_ids %}{{ id }},{% endfor %}]);
+
+// Mark lesson complete
+document.getElementById('complete-btn')?.addEventListener('click', async function() {
+  const btn = this;
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Сохраняем...';
+  try {
+    const res = await fetch("{% url 'courses:complete_lesson' course_slug=course.slug lesson_pk=lesson.pk %}", {
+      method: 'POST',
+      headers: {'X-CSRFToken': '{{ csrf_token }}'},
+    });
+    const data = await res.json();
+    if (data.success) {
+      btn.replaceWith(Object.assign(document.createElement('span'), {
+        className: 'badge bg-success py-2 px-3',
+        innerHTML: '<i class="bi bi-check-circle me-1"></i>Пройден'
+      }));
+      document.getElementById('sidebar-progress').style.width = data.progress + '%';
+      document.getElementById('sidebar-pct').textContent = data.progress + '%';
+      if (data.progress >= 100) {
+        setTimeout(() => {
+          alert('🎉 Курс завершён! Сертификат доступен в вашем профиле.');
+          window.location.href = "{% url 'certificates:list' %}";
+        }, 600);
+      }
+    }
+  } catch(e) { btn.disabled = false; btn.innerHTML = '<i class="bi bi-check2 me-1"></i>Отметить как пройденный'; }
+});
+
+// Submit quiz
+document.getElementById('quiz-submit')?.addEventListener('click', async function() {
+  const form = document.getElementById('quiz-form');
+  const formData = new FormData(form);
+  const btn = this;
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Проверяем...';
+  try {
+    const res = await fetch("{% url 'courses:submit_quiz' course_slug=course.slug quiz_pk=quiz.pk %}", {
+      method: 'POST',
+      body: formData,
+      headers: {'X-CSRFToken': '{{ csrf_token }}'},
+    });
+    const data = await res.json();
+    const resultDiv = document.getElementById('quiz-result');
+    if (data.passed) {
+      resultDiv.innerHTML = `<div class="alert alert-success"><i class="bi bi-trophy me-2"></i><strong>${data.score}%</strong> — Тест сдан! Верных ответов: ${data.correct} из ${data.total}</div>`;
+      btn.style.display = 'none';
+    } else {
+      resultDiv.innerHTML = `<div class="alert alert-danger"><i class="bi bi-x-circle me-2"></i><strong>${data.score}%</strong> — Тест не сдан. Нужно набрать ${data.passing_score}%. Верных: ${data.correct} из ${data.total}</div>`;
+      btn.disabled = false;
+      btn.innerHTML = '<i class="bi bi-arrow-repeat me-1"></i>Попробовать снова';
+    }
+  } catch(e) {
+    btn.disabled = false;
+    btn.innerHTML = '<i class="bi bi-send me-1"></i>Отправить ответы';
+  }
+});
+</script>
+{% endblock %}

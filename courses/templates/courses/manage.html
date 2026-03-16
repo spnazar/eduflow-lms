@@ -1,0 +1,124 @@
+{% extends 'base.html' %}
+{% block title %}Управление: {{ course.title }}{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+      <nav aria-label="breadcrumb">
+        <ol class="breadcrumb mb-1 small">
+          <li class="breadcrumb-item"><a href="{% url 'courses:teacher_dashboard' %}">Мои курсы</a></li>
+          <li class="breadcrumb-item active">{{ course.title }}</li>
+        </ol>
+      </nav>
+      <h2 class="fw-bold mb-0">{{ course.title }}</h2>
+    </div>
+    <div class="d-flex gap-2">
+      <a href="{% url 'courses:edit' slug=course.slug %}" class="btn btn-outline-secondary">
+        <i class="bi bi-pencil me-1"></i>Редактировать
+      </a>
+      <a href="{% url 'courses:detail' slug=course.slug %}" class="btn btn-outline-primary" target="_blank">
+        <i class="bi bi-eye me-1"></i>Просмотр
+      </a>
+    </div>
+  </div>
+
+  <!-- Stats row -->
+  <div class="row g-3 mb-4">
+    <div class="col-md-3">
+      <div class="card p-3 text-center">
+        <div class="display-6 fw-bold" style="color:var(--ef-primary)">{{ course.enrolled_count }}</div>
+        <small class="text-muted">Студентов</small>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="card p-3 text-center">
+        <div class="display-6 fw-bold" style="color:var(--ef-primary)">{{ course.modules.count }}</div>
+        <small class="text-muted">Модулей</small>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="card p-3 text-center">
+        <div class="display-6 fw-bold" style="color:var(--ef-primary)">{{ course.lessons_count }}</div>
+        <small class="text-muted">Уроков</small>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="card p-3 text-center">
+        {% if course.is_published %}
+          <div class="display-6 fw-bold text-success"><i class="bi bi-check-circle"></i></div>
+          <small class="text-success">Опубликован</small>
+        {% else %}
+          <div class="display-6 fw-bold text-secondary"><i class="bi bi-pencil-square"></i></div>
+          <small class="text-muted">Черновик</small>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-4">
+    <!-- Modules & Lessons -->
+    <div class="col-lg-8">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold mb-0">Структура курса</h5>
+      </div>
+
+      {% for module in modules %}
+      <div class="card mb-3">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center">
+          <span class="fw-bold"><i class="bi bi-collection me-2 text-primary"></i>{{ module.title }}</span>
+          <a href="{% url 'courses:lesson_create' course_slug=course.slug module_pk=module.pk %}"
+             class="btn btn-sm btn-outline-primary">
+            <i class="bi bi-plus me-1"></i>Добавить урок
+          </a>
+        </div>
+        {% if module.lessons.all %}
+        <ul class="list-group list-group-flush">
+          {% for lesson in module.lessons.all %}
+          <li class="list-group-item d-flex justify-content-between align-items-center">
+            <span>
+              {% if lesson.content_type == 'video' %}
+                <i class="bi bi-play-circle text-primary me-2"></i>
+              {% else %}
+                <i class="bi bi-file-text text-success me-2"></i>
+              {% endif %}
+              {{ lesson.title }}
+            </span>
+            <div class="d-flex align-items-center gap-2">
+              <span class="text-muted small">{{ lesson.duration_minutes }} мин</span>
+              {% if lesson.quiz %}<span class="badge bg-warning text-dark rounded-pill small">Тест</span>{% endif %}
+            </div>
+          </li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <div class="card-body text-muted small text-center py-3">Уроков пока нет</div>
+        {% endif %}
+      </div>
+      {% empty %}
+      <div class="card p-4 text-center text-muted">
+        <i class="bi bi-collection fs-2 mb-2 d-block"></i>
+        Модули ещё не добавлены
+      </div>
+      {% endfor %}
+    </div>
+
+    <!-- Add module -->
+    <div class="col-lg-4">
+      <div class="card p-4">
+        <h6 class="fw-bold mb-3"><i class="bi bi-plus-circle me-2"></i>Добавить модуль</h6>
+        <form method="post" action="{% url 'courses:module_create' course_slug=course.slug %}">
+          {% csrf_token %}
+          <div class="mb-3">
+            <label class="form-label small">Название модуля</label>
+            <input type="text" name="title" class="form-control" placeholder="Например: Введение в тему" required>
+          </div>
+          <button type="submit" class="btn btn-accent w-100">
+            <i class="bi bi-plus-lg me-1"></i>Добавить модуль
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

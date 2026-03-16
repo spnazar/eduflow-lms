@@ -1,0 +1,202 @@
+{% extends 'base.html' %}
+{% block title %}Главная{% endblock %}
+{% block content %}
+
+<!-- ── HERO ──────────────────────────────────────────────────── -->
+<section class="hero-section py-5">
+  <div class="container py-4">
+    <div class="row align-items-center g-5">
+      <div class="col-lg-6">
+        <div class="d-inline-flex align-items-center gap-2 px-3 py-1 rounded-pill mb-4"
+             style="background:rgba(99,102,241,.15);border:1px solid rgba(99,102,241,.3)">
+          <span class="rounded-circle" style="width:8px;height:8px;background:#10B981;display:inline-block"></span>
+          <span style="font-size:.8rem;color:#A5B4FC;font-weight:500">{{ total_courses }}+ курсов уже на платформе</span>
+        </div>
+        <h1 class="display-4 fw-bold mb-4 lh-sm">
+          Учись.<br>
+          <span style="background:linear-gradient(90deg,#6366F1,#EC4899);-webkit-background-clip:text;-webkit-text-fill-color:transparent">Развивайся.</span><br>
+          Получай сертификаты.
+        </h1>
+        <p class="lead mb-5" style="color:rgba(255,255,255,.65)">
+          Современная платформа с интерактивными уроками, тестами и красивыми PDF-сертификатами. Учись у лучших.
+        </p>
+        <div class="d-flex flex-wrap gap-3">
+          <a href="{% url 'courses:list' %}" class="btn btn-accent btn-lg px-4 py-2">
+            <i class="bi bi-grid-3x3-gap me-2"></i>Смотреть курсы
+          </a>
+          {% if not user.is_authenticated %}
+          <a href="{% url 'users:register' %}" class="btn btn-lg px-4 py-2"
+             style="background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.2)">
+            Начать бесплатно <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+          {% endif %}
+        </div>
+        <div class="d-flex gap-4 mt-5">
+          <div>
+            <div class="fw-bold fs-4 text-white">{{ total_courses }}+</div>
+            <div style="color:rgba(255,255,255,.5);font-size:.8rem">Курсов</div>
+          </div>
+          <div style="width:1px;background:rgba(255,255,255,.1)"></div>
+          <div>
+            <div class="fw-bold fs-4 text-white">5K+</div>
+            <div style="color:rgba(255,255,255,.5);font-size:.8rem">Студентов</div>
+          </div>
+          <div style="width:1px;background:rgba(255,255,255,.1)"></div>
+          <div>
+            <div class="fw-bold fs-4 text-white">98%</div>
+            <div style="color:rgba(255,255,255,.5);font-size:.8rem">Довольны</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-6 d-none d-lg-block">
+        <!-- Floating UI cards illustration -->
+        <div class="position-relative" style="height:380px">
+          <div class="card position-absolute p-3 shadow-lg" style="top:0;left:10%;width:260px;z-index:3;animation:float 3s ease-in-out infinite">
+            <div class="d-flex align-items-center gap-3 mb-2">
+              <div class="rounded-circle d-flex align-items-center justify-content-center"
+                   style="width:40px;height:40px;background:#6366F1;color:white;font-weight:700">P</div>
+              <div>
+                <div class="fw-bold" style="font-size:.85rem">Python с нуля</div>
+                <div class="text-muted" style="font-size:.75rem">Алина Смирнова</div>
+              </div>
+            </div>
+            <div class="progress mb-1" style="height:6px"><div class="progress-bar" style="width:72%"></div></div>
+            <div style="font-size:.75rem;color:var(--ef-muted)">Прогресс: 72%</div>
+          </div>
+          <div class="card position-absolute p-3 shadow-lg" style="top:120px;right:0;width:220px;z-index:2;animation:float 3s ease-in-out infinite .5s">
+            <div class="text-center">
+              <div style="font-size:2rem">🎓</div>
+              <div class="fw-bold" style="font-size:.85rem">Сертификат выдан!</div>
+              <div class="text-muted" style="font-size:.75rem">Django разработчик</div>
+            </div>
+          </div>
+          <div class="card position-absolute p-3 shadow-lg" style="bottom:20px;left:5%;width:240px;z-index:3;animation:float 3s ease-in-out infinite 1s">
+            <div class="fw-semibold mb-2" style="font-size:.8rem"><i class="bi bi-patch-question me-1 text-warning"></i>Тест завершён</div>
+            <div class="d-flex gap-2 align-items-center">
+              <div class="fw-bold text-success fs-4">85%</div>
+              <div class="text-muted" style="font-size:.75rem">Тест сдан ✓<br>12 из 14 верно</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+@keyframes float {
+  0%,100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+</style>
+
+<!-- ── Categories ─────────────────────────────────────────────── -->
+<section class="py-5 bg-white">
+  <div class="container">
+    <h2 class="fw-bold text-center mb-2">Категории курсов</h2>
+    <p class="text-center text-muted mb-4">Выберите направление и начните обучение</p>
+    <div class="row g-3 justify-content-center">
+      {% for cat in categories %}
+      <div class="col-6 col-md-3 col-lg-2">
+        <a href="{% url 'courses:list' %}?category={{ cat.slug }}" class="card text-center p-3 text-decoration-none card-hover-none h-100" style="border-radius:14px">
+          <i class="bi {{ cat.icon }} fs-2 mb-2" style="color:var(--ef-accent)"></i>
+          <div class="fw-semibold text-dark" style="font-size:.85rem">{{ cat.name }}</div>
+          <div class="text-muted" style="font-size:.75rem">{{ cat.courses.count }} курсов</div>
+        </a>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- ── Featured courses ───────────────────────────────────────── -->
+{% if featured %}
+<section class="py-5">
+  <div class="container">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <div>
+        <h2 class="fw-bold mb-1">Популярные курсы</h2>
+        <p class="text-muted mb-0">Самые востребованные курсы на платформе</p>
+      </div>
+      <a href="{% url 'courses:list' %}" class="btn btn-outline-secondary btn-sm">Все курсы <i class="bi bi-arrow-right ms-1"></i></a>
+    </div>
+    <div class="row g-4">
+      {% for course in featured %}
+      <div class="col-md-6 col-xl-4">
+        <div class="card h-100">
+          {% if course.thumbnail %}
+            <img src="{{ course.thumbnail.url }}" class="course-thumb" alt="{{ course.title }}">
+          {% else %}
+            <div class="course-thumb-placeholder">
+              <i class="bi bi-mortarboard text-white" style="font-size:2.5rem;opacity:.7"></i>
+            </div>
+          {% endif %}
+          <div class="card-body d-flex flex-column p-4">
+            <div class="d-flex gap-2 mb-2 flex-wrap">
+              <span class="badge badge-{{ course.level }} rounded-pill px-2">{{ course.get_level_display }}</span>
+              {% if course.category %}<span class="badge rounded-pill px-2" style="background:#F1F5F9;color:#475569">{{ course.category.name }}</span>{% endif %}
+            </div>
+            <h6 class="fw-bold mb-2">{{ course.title }}</h6>
+            <p class="text-muted small flex-grow-1 mb-3">{{ course.description|truncatewords:12 }}</p>
+            {% if course.avg_rating > 0 %}
+            <div class="d-flex align-items-center gap-1 mb-2">
+              <span class="fw-bold" style="font-size:.85rem;color:#F59E0B">{{ course.avg_rating }}</span>
+              <span class="stars" style="font-size:.75rem">
+                {% for i in "12345" %}{% if forloop.counter <= course.avg_rating %}★{% else %}<span class="stars-empty">★</span>{% endif %}{% endfor %}
+              </span>
+              <span class="text-muted" style="font-size:.75rem">({{ course.reviews.count }})</span>
+            </div>
+            {% endif %}
+            <div class="d-flex justify-content-between text-muted small mb-3">
+              <span><i class="bi bi-person me-1"></i>{{ course.teacher.get_full_name|default:course.teacher.username }}</span>
+              <span><i class="bi bi-book me-1"></i>{{ course.lessons_count }} уроков</span>
+            </div>
+            <a href="{% url 'courses:detail' slug=course.slug %}" class="btn btn-accent btn-sm w-100">Подробнее</a>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<!-- ── Features ───────────────────────────────────────────────── -->
+<section class="py-5 bg-white">
+  <div class="container">
+    <h2 class="fw-bold text-center mb-2">Всё что нужно для обучения</h2>
+    <p class="text-center text-muted mb-5">Мощная платформа с продуманным функционалом</p>
+    <div class="row g-4">
+      {% for icon, title, text in features %}
+      <div class="col-md-4">
+        <div class="d-flex gap-3">
+          <div class="flex-shrink-0 d-flex align-items-center justify-content-center rounded-3"
+               style="width:48px;height:48px;background:rgba(99,102,241,.1)">
+            <i class="bi {{ icon }} fs-5" style="color:var(--ef-accent)"></i>
+          </div>
+          <div>
+            <div class="fw-bold mb-1">{{ title }}</div>
+            <div class="text-muted small">{{ text }}</div>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- ── CTA ────────────────────────────────────────────────────── -->
+{% if not user.is_authenticated %}
+<section class="py-5" style="background:linear-gradient(135deg,#6366F1,#8B5CF6)">
+  <div class="container text-center text-white py-3">
+    <h2 class="fw-bold mb-3">Готов начать обучение?</h2>
+    <p class="mb-4 opacity-75">Присоединяйся к тысячам студентов — это бесплатно</p>
+    <a href="{% url 'users:register' %}" class="btn btn-lg px-5 py-2 fw-bold"
+       style="background:#fff;color:#6366F1;border-radius:10px">
+      Зарегистрироваться бесплатно
+    </a>
+  </div>
+</section>
+{% endif %}
+
+{% endblock %}
